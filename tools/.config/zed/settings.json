@@ -18,6 +18,7 @@
       "tools": {}
     }
   },
+  "diff_view_style": "split",
   "agent_servers": {
     "codex-acp": {
       "type": "registry"
