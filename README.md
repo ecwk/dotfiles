@@ -18,6 +18,7 @@ Canonical Linux configuration, organized as GNU Stow packages. The working check
 The layout mirrors actual config paths. In particular tmux stays at `tools/.tmux.conf`, matching the existing setup. Shell, tools and desktop packages can be used independently of the rice. The dashboard, wallpaper backend and compiled Vicinae extension are included so their integrations are not lost.
 
 The lock shortcut (`Super+Alt+L`) and Hypridle launch Hyprlock directly. Bright text and dark shadows keep labels readable over the blurred desktop without extra background sampling or preprocessing.
+Hypridle also locks before sleep and waits for Hyprland to confirm the lock, so waking the laptop requires unlocking. This uses the sleep inhibitor supported by Hypridle 0.1.8.
 
 ## Apply on a machine
 
