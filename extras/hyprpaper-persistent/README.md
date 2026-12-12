@@ -1,6 +1,6 @@
-# Persistent wallpaper surface for Hyprpaper 0.8.4
+# Persistent wallpaper surface for Hyprpaper 0.8.5
 
-Upstream v0.8.4 (`20fc0fa6c2056c388a4cd69cb394a9f989dd27c0`) destroys its
+Upstream v0.8.5 (`a8e93f4e60eabc432dde43449dfeb9a565c54da2`) destroys its
 wallpaper target in `CUI::targetChanged` before building the replacement. This
 exposes Hyprland's background during Vicinae previews and Apply. A scoped no_anim
 rule did not remove the gap and was removed again.
@@ -15,8 +15,8 @@ updates retain upstream behavior. No system packages are upgraded or replaced.
 
 Run `./build.sh`. It checks the exact upstream commit, applies the tracked patch,
 builds using installed development libraries, and installs the local executable.
-Verified with hyprtoolkit 0.6.0, hyprutils 0.14.2, hyprlang 0.6.8, hyprwire 0.3.1,
-Wayland 1.26.0 and Hyprland 0.56.2. Rebuild after incompatible library updates.
+Verified with hyprtoolkit 0.8.0, hyprutils 0.14.5, hyprlang 0.6.8, hyprwire 0.3.1,
+Wayland 1.26.0 and Hyprland 0.57.2. Rebuild after incompatible library updates.
 The distributed patch follows upstream's BSD-3-Clause licensing.
 
 The tracked drop-in at `rice/.config/systemd/user/hyprpaper.service.d/10-persistent-surface.conf`
@@ -42,4 +42,4 @@ preview/cancel transitions retained selections and preserved saved wallpaper/the
 files. `check_switch.py` repeats a temporary live switch, checks the same mapped
 surface and its opacity, then restores the original in a finally block.
 
-Source: https://github.com/hyprwm/hyprpaper/blob/v0.8.4/src/ui/UI.cpp
+Source: https://github.com/hyprwm/hyprpaper/blob/v0.8.5/src/ui/UI.cpp

@@ -24,7 +24,7 @@ data = json.loads(path.read_text())
 context = json.loads(context_path.read_text()) if context_path.exists() else {"address":"0xf0","workspace":{"id":9,"name":"9"}}
 args = sys.argv[1:]
 def destination(value):
-    if value == "special" or value.startswith("special:"): return {"id":-98,"name":"special:special" if value == "special" else value}
+    if value == "special" or value.startswith("special:"): return {"type":"special","name":"special:special" if value == "special" else value}
     return {"id":-1337,"name":value[5:]} if value.startswith("name:") else {"id":int(value),"name":value}
 def find(address):
     return next((w for w in data if w["address"] == address), None)
@@ -177,11 +177,12 @@ def main():
             assert stat.S_IMODE(service_socket.stat().st_mode) == 0o600
             assert stat.S_IMODE(service_socket.parent.stat().st_mode) == 0o700
             wait_for(lambda: bool(event_connections))
-            windows = [chrome("0xa", "A", 3), chrome("0xb", "B", 3), chrome("0xc", "C", 3),
-                       chrome("0xd", "Other", 3, "Google-chrome")]
+            other = chrome("0xd", "Other", 3, "Google-chrome")
+            other["workspace"] = {"type": "special", "name": "special:other"}
+            windows = [chrome("0xa", "A", 3), chrome("0xb", "B", 3), chrome("0xc", "C", 3), other]
             set_clients(windows)
             event_connections[0].sendall(b"openwindow>>a,3,google-chrome,A\n")
-            wait_for(lambda: [w["workspace"]["id"] for w in json.loads(clients.read_text())] == [1, 2, 10, 3])
+            wait_for(lambda: [w["workspace"].get("id") for w in json.loads(clients.read_text())] == [1, 2, 10, None])
             assert json.loads(state.read_text()) == saved
             assert cli("status")["phase"] == "restoring"
 
@@ -194,7 +195,7 @@ def main():
             assert [m["to"]["value"] for m in preview["moves"]] == [1, 2, 10]
             assert json.loads(clients.read_text()) == windows
             cli("restore")
-            assert [w["workspace"]["id"] for w in json.loads(clients.read_text())] == [1, 2, 10, 3]
+            assert [w["workspace"].get("id") for w in json.loads(clients.read_text())] == [1, 2, 10, None]
 
             set_clients([chrome("0xa", "A", 2)])
             assert cli("save")["saved_records"] == 1
@@ -213,9 +214,11 @@ def main():
             # A special-workspace client must not poison the entire client snapshot.
             # Save and restore both default and named special destinations alongside
             # a regular window, exercising actual parsing and dispatch selectors.
-            for destination in ["special:special", "special:media"]:
+            for destination, legacy_id in [("special:special", -98), ("special:media", None)]:
                 special = chrome("0xe", "Media", -98)
-                special["workspace"]["name"] = destination
+                special["workspace"] = {"type": "special", "name": destination}
+                if legacy_id is not None:
+                    special["workspace"]["id"] = legacy_id
                 set_clients([special, chrome("0xa", "Regular", 2)])
                 assert cli("save")["saved_records"] == 2
                 assert json.loads(state.read_text())["records"][0]["workspace"] == {

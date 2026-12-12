@@ -1,8 +1,8 @@
 diff --git a/src/ui/UI.cpp b/src/ui/UI.cpp
-index 71308af..9a4469c 100644
+index 04c5535..8e84cc3 100644
 --- a/src/ui/UI.cpp
 +++ b/src/ui/UI.cpp
-@@ -124,6 +124,22 @@ CWallpaperTarget::~CWallpaperTarget() {
+@@ -124,6 +124,23 @@ CWallpaperTarget::~CWallpaperTarget() {
          m_timer->cancel();
  }
  
@@ -19,13 +19,14 @@ index 71308af..9a4469c 100644
 +        ->fitMode(fitMode)
 +        ->commence();
 +    m_lastPath = path;
-+    IPC::g_IPCSocket->onWallpaperChanged(m_monitorName, m_lastPath);
++    if (IPC::g_IPCSocket)
++        IPC::g_IPCSocket->onWallpaperChanged(m_monitorName, m_lastPath);
 +}
 +
  void CWallpaperTarget::onRepeatTimer() {
  
      ASSERT(m_imagesData);
-@@ -237,6 +253,15 @@ void CUI::targetChanged(const SP<Hyprtoolkit::IOutput>& mon) {
+@@ -238,6 +255,15 @@ void CUI::targetChanged(const SP<Hyprtoolkit::IOutput>& mon) {
          return;
      }
  

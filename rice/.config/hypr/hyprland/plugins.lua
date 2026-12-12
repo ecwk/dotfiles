@@ -1,4 +1,17 @@
--- Hyprspace is loaded asynchronously at startup.
+-- Use the local Hyprspace build only with the compositor commit it targets.
+local signature = os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or ""
+local commit = signature:match("^([a-f0-9]+)_")
+local path = commit and os.getenv("HOME") .. "/.local/lib/hyprland/" .. commit .. "/Hyprspace.so"
+local binary = path and io.open(path, "rb")
+if binary then
+    binary:close()
+    hl.plugin.load(path)
+else
+    hl.on("hyprland.start", function()
+        hl.exec_cmd("uwsm app -- hyprpm reload -n")
+    end)
+end
+
 if hl.plugin.overview then
     hl.config({ plugin = { overview = { showEmptyWorkspace = false, showNewWorkspace = false } } })
 end

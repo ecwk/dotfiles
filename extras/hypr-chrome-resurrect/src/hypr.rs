@@ -29,7 +29,8 @@ fn default_mapped() -> bool {
 }
 #[derive(Deserialize)]
 struct ClientWorkspace {
-    id: i64,
+    // Hyprland omits the numeric ID for special workspaces.
+    id: Option<i64>,
     name: String,
 }
 
@@ -82,10 +83,9 @@ impl Hyprland for RealHyprland {
             .filter(|c| c.class == self.class && c.mapped)
             .map(|c| {
                 // A numeric workspace has its ID as its name. Custom names use name: selectors.
-                let workspace = if c.workspace.name == c.workspace.id.to_string() {
-                    Workspace::Numeric(c.workspace.id)
-                } else {
-                    Workspace::Named(c.workspace.name)
+                let workspace = match c.workspace.id {
+                    Some(id) if c.workspace.name == id.to_string() => Workspace::Numeric(id),
+                    _ => Workspace::Named(c.workspace.name),
                 };
                 workspace.validate()?;
                 Ok(Window {
