@@ -39,6 +39,9 @@ map("n", "<C-s>", ":update<CR>", { desc = "Save buffer", silent = true })
 map("i", "<C-s>", "<C-O>:update<CR>", { desc = "Save buffer", silent = true })
 map("n", "<leader>s", "<CMD>lua vim.lsp.buf.signature_help()<CR>", { desc = "Open signature help" })
 
+-- Command palette
+map("n", "<leader>fc", "<cmd>Telescope commands<CR>", { desc = "Command palette" })
+
 -- Mini Pick
 map("n", "<leader>ff", ":Pick files<CR>")
 map("n", "<leader>fg", ":Pick grep_live<CR>")
