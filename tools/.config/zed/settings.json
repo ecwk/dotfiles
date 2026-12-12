@@ -19,6 +19,10 @@
     }
   },
   "diff_view_style": "split",
+  "edit_predictions": {
+    "mode": "subtle",
+    "allow_data_collection": "no"
+  },
   "agent_servers": {
     "codex-acp": {
       "type": "registry"
