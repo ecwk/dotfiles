@@ -100,16 +100,14 @@ impl Hyprland for RealHyprland {
     fn move_window(&mut self, address: &str, workspace: &Workspace) -> Result<()> {
         workspace.validate()?;
         validate_address(address)?;
-        let argument = format!("{},address:{address}", workspace.selector());
-        let reply = run(&["dispatch", "movetoworkspacesilent", &argument])?;
-        if reply.trim() != "ok" {
-            bail!("Hyprland rejected move: {}", reply.trim());
-        }
-        Ok(())
+        let selector = serde_json::to_string(&workspace.selector())?;
+        dispatch(&format!(
+            r#"hl.dsp.window.move({{workspace={selector},window="address:{address}",follow=false}})"#
+        ))
     }
     fn detach_window(&mut self, address: &str) -> Result<()> {
         validate_address(address)?;
-        with_focus_restored(|| dispatch("moveoutofgroup", &format!("address:{address}")))
+        with_focus_restored(|| detach(address))
     }
     fn restore_group(&mut self, addresses: &[String], workspace: &Workspace) -> Result<()> {
         if addresses.is_empty() {
@@ -154,7 +152,7 @@ impl Hyprland for RealHyprland {
                         .iter()
                         .any(|w| &w.address == address && !w.grouped.is_empty())
                     {
-                        dispatch("moveoutofgroup", &format!("address:{address}"))?;
+                        detach(address)?;
                         if self
                             .clients()?
                             .iter()
@@ -165,8 +163,8 @@ impl Hyprland for RealHyprland {
                     }
                 }
                 self.move_window(&addresses[0], &staging)?;
-                dispatch("focuswindow", &format!("address:{}", addresses[0]))?;
-                dispatch("togglegroup", "")?;
+                focus(&addresses[0])?;
+                dispatch("hl.dsp.group.toggle()")?;
                 if !self
                     .clients()?
                     .iter()
@@ -176,7 +174,7 @@ impl Hyprland for RealHyprland {
                 }
                 for address in &addresses[1..] {
                     self.move_window(address, &staging)?;
-                    dispatch("focuswindow", &format!("address:{address}"))?;
+                    focus(address)?;
                     let mut joined = false;
                     for direction in ["l", "r", "u", "d"] {
                         let all_clients: Vec<Client> =
@@ -194,7 +192,9 @@ impl Hyprland for RealHyprland {
                                 "another window appeared on the temporary workspace; refusing to guess a group target"
                             );
                         }
-                        dispatch("moveintogroup", direction)?;
+                        dispatch(&format!(
+                            r#"hl.dsp.window.move({{into_group="{direction}"}})"#
+                        ))?;
                         let snapshot = self.clients()?;
                         let member = snapshot
                             .iter()
@@ -215,7 +215,7 @@ impl Hyprland for RealHyprland {
                 // Joining can insert after the active tab or at the head,
                 // depending on group configuration. Reorder explicitly.
                 for (index, address) in addresses.iter().enumerate() {
-                    dispatch("focuswindow", &format!("address:{address}"))?;
+                    focus(address)?;
                     for _ in 0..addresses.len() {
                         let snapshot = self.clients()?;
                         let member = snapshot
@@ -225,7 +225,7 @@ impl Hyprland for RealHyprland {
                         if member.grouped.get(index) == Some(address) {
                             break;
                         }
-                        dispatch("movegroupwindow", "b")?;
+                        dispatch("hl.dsp.group.move_window({forward=false})")?;
                     }
                 }
                 Ok(())
@@ -240,7 +240,7 @@ impl Hyprland for RealHyprland {
                                 &w.address == address
                                     && w.grouped.iter().any(|a| !addresses.contains(a))
                             }) {
-                                dispatch("moveoutofgroup", &format!("address:{address}"))?;
+                                detach(address)?;
                                 if self
                                     .clients()?
                                     .iter()
@@ -293,10 +293,22 @@ fn validate_address(address: &str) -> Result<()> {
     }
     Ok(())
 }
-fn dispatch(name: &str, argument: &str) -> Result<()> {
-    let reply = run(&["dispatch", name, argument])?;
+fn detach(address: &str) -> Result<()> {
+    validate_address(address)?;
+    dispatch(&format!(
+        r#"hl.dsp.window.move({{out_of_group=true,window="address:{address}"}})"#
+    ))
+}
+
+fn focus(address: &str) -> Result<()> {
+    validate_address(address)?;
+    dispatch(&format!(r#"hl.dsp.focus({{window="address:{address}"}})"#))
+}
+
+fn dispatch(action: &str) -> Result<()> {
+    let reply = run(&["dispatch", action])?;
     if reply.trim() != "ok" {
-        bail!("Hyprland rejected {name}: {}", reply.trim());
+        bail!("Hyprland rejected {action}: {}", reply.trim());
     }
     Ok(())
 }
@@ -308,17 +320,20 @@ fn with_focus_restored(operation: impl FnOnce() -> Result<()>) -> Result<()> {
     let restored = (|| -> Result<()> {
         if let Some(address) = window["address"].as_str().filter(|a| !a.is_empty()) {
             validate_address(address)?;
-            dispatch("focuswindow", &format!("address:{address}"))?;
+            focus(address)?;
         } else if let Some(name) = workspace["name"].as_str() {
             let selector = if name.parse::<i64>().is_ok() || name.starts_with("special") {
                 name.to_owned()
             } else {
                 format!("name:{name}")
             };
-            dispatch("workspace", &selector)?;
+            dispatch(&format!(
+                "hl.dsp.focus({{workspace={}}})",
+                serde_json::to_string(&selector)?
+            ))?;
         }
         if let (Some(x), Some(y)) = (cursor["x"].as_i64(), cursor["y"].as_i64()) {
-            dispatch("movecursor", &format!("{x} {y}"))?;
+            dispatch(&format!("hl.dsp.cursor.move({{x={x},y={y}}})"))?;
         }
         Ok(())
     })();

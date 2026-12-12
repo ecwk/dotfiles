@@ -32,11 +32,12 @@ Run this inside your Hyprland session, before launching Chrome:
 Leave the terminal running; use another terminal for commands. Stop it with
 **Ctrl-C**.
 
-To start automatically at login, add this to `~/.config/hypr/hyprland.conf`, using
-your own absolute home path:
+To start automatically at login, add this to `~/.config/hypr/hyprland.lua` on Hyprland 0.57:
 
-```ini
-exec-once = /home/YOUR_USER/.local/bin/hypr-chrome-resurrect daemon
+```lua
+hl.on("hyprland.start", function()
+    hl.exec_cmd("uwsm app -- ~/.local/bin/hypr-chrome-resurrect daemon")
+end)
 ```
 
 Keep launching Chrome through your usual workflow. After updating the app,

@@ -38,7 +38,28 @@ if args == ["-j", "activeworkspace"]:
 if args == ["-j", "cursorpos"]:
     print(json.dumps({"x":100,"y":200})); sys.exit(0)
 if args[0] != "dispatch": sys.exit(1)
-command, argument = args[1:]
+action = args[1]
+def field(key):
+    return json.JSONDecoder().raw_decode(action.split(key + "=", 1)[1])[0]
+if action.startswith("hl.dsp.window.move({workspace="):
+    assert action.endswith(",follow=false})")
+    command, argument = "movetoworkspacesilent", field("workspace") + "," + field("window")
+elif action.startswith("hl.dsp.focus({window="):
+    command, argument = "focuswindow", field("window")
+elif action.startswith("hl.dsp.focus({workspace="):
+    command, argument = "workspace", field("workspace")
+elif action.startswith("hl.dsp.cursor.move("):
+    command, argument = "movecursor", f"{field('x')} {field('y')}"
+elif action.startswith("hl.dsp.window.move({out_of_group=true,"):
+    command, argument = "moveoutofgroup", field("window")
+elif action == "hl.dsp.group.toggle()":
+    command = "togglegroup"
+elif action.startswith("hl.dsp.window.move({into_group="):
+    command = "moveintogroup"
+elif action == "hl.dsp.group.move_window({forward=false})":
+    command = "movegroupwindow"
+else:
+    raise AssertionError(action)
 if command == "movetoworkspacesilent":
     value, address = argument.split(",address:")
     window = find(address)

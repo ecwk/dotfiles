@@ -1,9 +1,5 @@
 #!/usr/bin/python3
-"""Toggle desktop view without moving or rearranging application windows.
-
-Hyprland 0.56.2 legacy dispatchers:
-https://github.com/hyprwm/Hyprland/blob/v0.56.2/src/config/legacy/DispatcherTranslator.cpp
-"""
+"""Toggle desktop view without moving or rearranging application windows."""
 import fcntl
 from contextlib import contextmanager
 import json
@@ -29,20 +25,28 @@ def control(*arguments):
 
 
 def dispatch(command, argument):
-    control("dispatch", command, str(argument))
+    value = json.dumps(argument, ensure_ascii=False)
+    actions = {
+        "focusmonitor": f"hl.dsp.focus({{monitor={value}}})",
+        "focuswindow": f"hl.dsp.focus({{window={value}}})",
+        "workspace": f"hl.dsp.focus({{workspace={value}}})",
+        "togglespecialworkspace": f"hl.dsp.workspace.toggle_special({value})",
+        "pin": f"hl.dsp.window.pin({{window={value}}})",
+    }
+    control("dispatch", actions[command])
 
 
 def recover_animations(marker):
     if marker.exists():
         enabled = int(marker.read_text())
-        control("keyword", "animations:enabled", str(enabled))
+        control("eval", "hl.config({animations={enabled=" + json.dumps(bool(enabled)) + "}})")
         marker.unlink()
 
 
 @contextmanager
 def without_animations(marker):
     recover_animations(marker)
-    enabled = query("getoption", "animations:enabled")["int"]
+    enabled = int(query("getoption", "animations:enabled")["bool"])
     if not enabled:
         yield
         return
@@ -54,10 +58,10 @@ def without_animations(marker):
             [sys.executable, str(Path(__file__).resolve()), "--recover-animations"],
             start_new_session=True, close_fds=True,
         )
-        control("keyword", "animations:enabled", "0")
+        control("eval", "hl.config({animations={enabled=false}})")
         yield
     finally:
-        # Hyprland 0.56.2 snaps disabled animations on its next animation tick.
+        # Hyprland snaps disabled animations on its next animation tick.
         # Let that tick run before enabling animations again.
         time.sleep(0.03)
         recover_animations(marker)

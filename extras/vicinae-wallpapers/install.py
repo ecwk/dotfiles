@@ -13,14 +13,14 @@ state = Path(os.environ.get('XDG_STATE_HOME', home / '.local/state'))
 backup = state / 'walltheme/backups' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
 library = data / 'walltheme/lib'
 extension = data / 'vicinae/extensions/walltheme'
-autostart = home / '.config/hypr/hyprland/autostart.conf'
+autostart = home / '.config/hypr/hyprland/autostart.lua'
 old = data / 'vicinae/scripts/select-wallpaper.py'
 assert (source / 'dist/select-wallpaper.js').is_file(), 'Build the extension first'
 assert (source / 'tools/matugen').is_file(), 'Matugen 4.2.0 must be present in tools/'
 backup.mkdir(parents=True)
 for name, target in [('lib', library), ('extension', extension)]:
     if target.exists(): shutil.copytree(target, backup / name)
-shutil.copy2(autostart, backup / 'autostart.conf')
+shutil.copy2(autostart, backup / 'autostart.lua')
 if old.exists(): shutil.copy2(old, backup / 'select-wallpaper.py')
 library.mkdir(parents=True, exist_ok=True)
 (library / 'tools').mkdir(exist_ok=True)
@@ -33,11 +33,10 @@ binary = home / '.local/bin/walltheme'
 binary.parent.mkdir(parents=True, exist_ok=True)
 if binary.is_symlink() or binary.exists(): binary.unlink()
 binary.symlink_to(library / 'walltheme.py')
-old_entry = 'exec-once = uwsm app -- ~/.local/share/vicinae/scripts/select-wallpaper.py --restore'
-entry = 'exec-once = uwsm app -- ~/.local/bin/walltheme restore'
-content = autostart.read_text().replace(old_entry, entry)
-if entry not in content.splitlines(): content = content.rstrip() + '\n' + entry + '\n'
-autostart.write_text(content)
+entry = 'hl.exec_cmd("uwsm app -- ~/.local/bin/walltheme restore")'
+content = autostart.read_text()
+if entry not in content:
+    autostart.write_text(content.rstrip() + '\n\nhl.on("hyprland.start", function()\n    ' + entry + '\nend)\n')
 old.unlink(missing_ok=True)
 subprocess.run([str(binary), 'initialize'], check=True, stdout=subprocess.DEVNULL)
 print(f'Installed CLI: {binary}\nInstalled extension: {extension}\nBackup: {backup}')

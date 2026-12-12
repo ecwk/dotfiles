@@ -12,21 +12,21 @@ A native, interactive desktop dashboard for Hyprland. Four GTK4 layer-shell pane
 
 ## Install / reproduce
 
-Verified on Arch Linux, Hyprland 0.56.2 with its existing `.conf` configuration, GTK4 4.24.1 and gtk4-layer-shell 1.3.0. `VERSIONS.txt` records the actual dependency inventory. No framework upgrades are needed.
+Originally tested on Arch Linux, Hyprland 0.56.2, GTK4 4.24.1 and gtk4-layer-shell 1.3.0. `VERSIONS.txt` records the actual dependency inventory. No framework upgrades are needed.
 
 ```sh
 sudo pacman -S --needed python python-gobject python-cairo gtk4 gtk4-layer-shell vte4 btop fastfetch cava
 /usr/bin/python ~/.config/hypr/dashboard/install.py
 ```
 
-The installer refuses to replace unrelated files. It adds one include to `hyprland.conf`, checks compositor configuration errors, then enables the user service. It is deliberately version-gated to Hyprland 0.56 and does not migrate your desktop configuration. GTK must use Wayland and preload layer-shell; **always run `launch` / `glass-dashboard` rather than `python app.py`**.
+The installer refuses to replace unrelated files. It adds one include to `hyprland.lua`, checks compositor configuration errors, then enables the user service. The Lua integration targets Hyprland 0.57. Link the dashboard directory under ~/.config/hypr first. GTK must use Wayland and preload layer-shell; **always run `launch` / `glass-dashboard` rather than `python app.py`**.
 
 | Expected location | Single source in this repository |
 |---|---|
 | `~/.local/bin/glass-dashboard` | `dashboard/launch` |
 | `~/.config/systemd/user/glass-dashboard.service` | `dashboard/integration/glass-dashboard.service` |
 | `~/.local/share/applications/io.github.ecwk.GlassDashboard.desktop` | `dashboard/integration/io.github.ecwk.GlassDashboard.desktop` |
-| Include in `hyprland.conf` | `dashboard/integration/hyprland.conf` |
+| Include in `hyprland.lua` | `dashboard/integration/hyprland.lua` |
 
 No nested Git repository is created. Commit this directory and the include in the parent Hyprland repository when ready. No remote publishing is performed. If you move/clone the repository, uninstall the old links before running the installer from the new location.
 
@@ -68,7 +68,7 @@ This stops/disables the service, removes only its own symlinks and include, and 
 
 - [GTK4 Layer Shell](https://wmww.github.io/gtk4-layer-shell/gtk4-layer-shell-GTK4-Layer-Shell.html); installed 1.3.0 GIR used for exact signatures.
 - [VTE GTK4 spawn API](https://gnome.pages.gitlab.gnome.org/vte/gtk4/method.Terminal.spawn_async.html); installed 0.84.1 introspection used for Python callback arguments.
-- [Hyprland 0.56.2 config selection](https://github.com/hyprwm/Hyprland/blob/v0.56.2/src/config/ConfigManager.cpp).
+- [Hyprland 0.57.2 config selection](https://github.com/hyprwm/Hyprland/blob/v0.57.2/src/config/ConfigManager.cpp).
 - [CAVA 1.0.0 configuration](https://github.com/karlstav/cava/blob/1.0.0/example_files/config).
 - [MPRIS Player interface](https://specifications.freedesktop.org/mpris-spec/latest/Player_Interface.html).
 

@@ -170,7 +170,16 @@ def sync_waybar(record):
 
 # Register future application adapters here. Each consumes the same semantic
 # palette and appearance settings; preview generation never invokes adapters.
-ADAPTERS = {"waybar": sync_waybar}
+def sync_hyprland(record):
+    script = xdg("XDG_CONFIG_HOME", ".config") / "hypr/hyprland/scripts/groupbar-theme.py"
+    if script.exists() and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        # A disconnected compositor should not prevent saving a wallpaper.
+        try:
+            run([sys.executable, script], timeout=8)
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            print(f"walltheme: groupbar: {error}", file=sys.stderr)
+
+ADAPTERS = {"waybar": sync_waybar, "hyprland": sync_hyprland}
 
 def apply_adapters(record):
     for adapter in ADAPTERS.values():

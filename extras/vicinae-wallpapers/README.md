@@ -222,6 +222,13 @@ fresh deployment to create it before starting Waybar; login restore regenerates 
 The Waybar adapter writes `theme.css` only when its content changes, and only if
 `style.css` imports it. Keep its generated colors out of hand-written styles.
 
+Hyprland's subtle groupbar fills use the committed `surface`, `foreground`, and
+`muted` roles through `hyprland/scripts/groupbar-theme.py`. Near-black fills use
+75% of the surface colour for selection and 40% for inactive tabs, with 90% and
+75% opacity respectively. The script runs after
+configuration reloads and the Hyprland adapter reapplies it on theme changes.
+Locked groups retain their red warning colours.
+
 Waybar 0.15.0's existing `reload_style_on_change` watches imported stylesheets,
 so color updates do not restart the bar. See the
 [version-matched Waybar configuration documentation](https://github.com/Alexays/Waybar/blob/0.15.0/man/waybar.5.scd.in).
