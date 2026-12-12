@@ -356,11 +356,39 @@ fn named_destination_is_restored_and_invalid_destinations_rejected() {
     for workspace in [
         Workspace::Numeric(0),
         Workspace::Named("special".into()),
-        Workspace::Named("special:scratch".into()),
+        Workspace::Named("special:".into()),
+        Workspace::Named("".into()),
+        Workspace::Named("special:bad\nname".into()),
         Workspace::Named("a,address:0x1".into()),
     ] {
         assert!(workspace.validate().is_err());
     }
+}
+
+#[test]
+fn special_destinations_restore_and_round_trip_without_name_prefix() {
+    for name in ["special:special", "special:media"] {
+        let workspace = Workspace::Named(name.into());
+        workspace.validate().unwrap();
+        assert_eq!(workspace.selector(), name);
+        let mut windows = vec![window("a", "Media", 1)];
+        windows[0].workspace = workspace.clone();
+        let saved = Layout::capture(&windows).unwrap();
+        let encoded = serde_json::to_vec(&saved).unwrap();
+        let decoded: Layout = serde_json::from_slice(&encoded).unwrap();
+        decoded.validate().unwrap();
+        assert_eq!(decoded, saved);
+        let mut engine = Engine::new(Some(decoded));
+        let mut hypr = fake(vec![window("a", "Media", 1)]);
+        engine.refresh(&mut hypr, 0).unwrap();
+        assert_eq!(hypr.moves, vec![("a".into(), workspace)]);
+        engine.refresh(&mut hypr, 60).unwrap();
+        assert_eq!(engine.layout, saved);
+    }
+    assert_eq!(
+        Workspace::Named("specialized".into()).selector(),
+        "name:specialized"
+    );
 }
 
 fn grouped_layout(records: &[(&str, i64)], groups: Vec<Vec<usize>>) -> Layout {

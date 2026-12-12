@@ -15,7 +15,7 @@ impl Workspace {
                 if !name.is_empty()
                     && !name.contains([',', '\n', '\r', '\0'])
                     && name != "special"
-                    && !name.starts_with("special:") =>
+                    && name != "special:" =>
             {
                 Ok(())
             }
@@ -25,6 +25,8 @@ impl Workspace {
     pub fn selector(&self) -> String {
         match self {
             Self::Numeric(id) => id.to_string(),
+            // Special destinations are already absolute selectors, not regular names.
+            Self::Named(name) if name.starts_with("special:") => name.clone(),
             Self::Named(name) => format!("name:{name}"),
         }
     }

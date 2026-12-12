@@ -34,9 +34,11 @@ directories use `0700`.
 `groups` contains record indices in tab order, never saved window addresses.
 Indices must be valid and unique, and all members of a group share a workspace.
 
-Regular positive numbered workspaces and named workspaces are supported. Special
-workspaces and names containing commas or line breaks are unsupported and
-reported rather than saved or moved incorrectly.
+Positive numbered, named, and special workspaces are supported. Special
+workspaces use `{"kind": "named", "value": "special:special"}` or a value such as
+`"special:media"`; they are dispatched directly without a `name:` prefix.
+Names containing commas or line breaks, and the empty special name `special:`,
+are rejected. The default special workspace is named `special:special` by Hyprland.
 
 Malformed JSON, unsupported versions, or invalid destinations are reported and
 left untouched. The daemon refuses startup with invalid state and also validates

@@ -24,6 +24,7 @@ data = json.loads(path.read_text())
 context = json.loads(context_path.read_text()) if context_path.exists() else {"address":"0xf0","workspace":{"id":9,"name":"9"}}
 args = sys.argv[1:]
 def destination(value):
+    if value == "special" or value.startswith("special:"): return {"id":-98,"name":"special:special" if value == "special" else value}
     return {"id":-1337,"name":value[5:]} if value.startswith("name:") else {"id":int(value),"name":value}
 def find(address):
     return next((w for w in data if w["address"] == address), None)
@@ -209,6 +210,21 @@ def main():
             assert cli("restore", "--dry-run")["moves"][0]["to"]["value"] == "development"
             cli("restore")
             assert json.loads(clients.read_text())[0]["workspace"]["name"] == "development"
+            # A special-workspace client must not poison the entire client snapshot.
+            # Save and restore both default and named special destinations alongside
+            # a regular window, exercising actual parsing and dispatch selectors.
+            for destination in ["special:special", "special:media"]:
+                special = chrome("0xe", "Media", -98)
+                special["workspace"]["name"] = destination
+                set_clients([special, chrome("0xa", "Regular", 2)])
+                assert cli("save")["saved_records"] == 2
+                assert json.loads(state.read_text())["records"][0]["workspace"] == {
+                    "kind": "named", "value": destination}
+                set_clients([chrome("0xe", "Media", 1), chrome("0xa", "Regular", 1)])
+                cli("restore")
+                actual = json.loads(clients.read_text())
+                assert [w["workspace"]["name"] for w in actual] == [destination, "2"]
+                assert cli("status")["hyprland_error"] is None
             grouped = [chrome("0x1", "G-A", 2), chrome("0x2", "G-B", 2), chrome("0x3", "G-C", 2),
                        chrome("0x4", "G-D", 2), chrome("0x5", "G-E", 2), chrome("0xf0", "Terminal", 9, "other")]
             for window in grouped[:3]: window["grouped"] = ["0x2", "0x1", "0x3"]
