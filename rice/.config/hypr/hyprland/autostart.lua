@@ -12,6 +12,7 @@ hl.on("config.reloaded", apply_groupbar)
 hl.on("hyprland.start", function()
     hl.exec_cmd("uwsm app -- hypridle")
     hl.exec_cmd("uwsm app -- fcitx5 -d")
+    hl.exec_cmd("uwsm app -- tailscale systray")
     hl.exec_cmd("uwsm app -- ~/.local/bin/hypr-chrome-resurrect daemon")
     hl.exec_cmd('EMOJI_FONT="Apple Color Emoji" uwsm app -- vicinae server')
     -- Hyprpaper runs as a user service.
